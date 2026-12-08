@@ -85,3 +85,62 @@ function test_umum_teks_di_escape_dan_link_lama_mati() {
     ganti_kode_link($db);
     sama(404, minta('GET', "index.php?k=$kode")['kode']);
 }
+
+function test_halaman_kelola_dijaga() {
+    db_uji();
+    foreach (['anak', 'pengeluaran', 'pengaturan'] as $h) {
+        sama(302, minta('GET', "admin/$h.php")['kode'], $h);
+        sama(302, minta('POST', "admin/$h.php", ['aksi' => 'hapus', 'id' => 1])['kode'], $h);
+    }
+    [$ck] = masuk(db_uji());
+    foreach (['anak', 'pengeluaran', 'pengaturan'] as $h) {
+        sama(403, minta('POST', "admin/$h.php", ['aksi' => 'hapus', 'id' => 1], $ck)['kode'], $h);
+    }
+}
+function test_kelola_anak() {
+    $db = db_uji(); [$ck, $c] = masuk($db);
+    $kirim = fn(array $d) => minta('POST', 'admin/anak.php', ['csrf' => $c] + $d, $ck);
+    sama(303, $kirim(['aksi'=>'tambah','nama'=>'Bunga','mulai'=>'2026-12'])['kode']);
+    $id = (int) daftar_anak($db)[0]['id'];
+    memuat('Bunga', minta('GET', 'admin/anak.php', [], $ck)['isi']);
+    $r = $kirim(['aksi'=>'tambah','nama'=>'bunga','mulai'=>'2026-07']);
+    memuat('Sudah ada anak', $r['isi']); memuat('value="bunga"', $r['isi']);
+    sama(303, $kirim(['aksi'=>'ubah','id'=>$id,'nama'=>'Bunga A','mulai'=>'2026-07','aktif'=>'1'])['kode']);
+    sama(303, $kirim(['aksi'=>'bebas','id'=>$id,'bulan'=>['2026-07','2026-08']])['kode']);
+    sama(['2026-07','2026-08'], catatan_anak($db,$id)['bebas']);
+    sama(303, $kirim(['aksi'=>'bebas','id'=>$id,'bulan'=>['2026-08']])['kode']);
+    sama(['2026-08'], catatan_anak($db,$id)['bebas']);
+    memuat('Ditagih mulai', minta('GET', "admin/anak.php?ubah=$id", [], $ck)['isi']);
+    sama(303, $kirim(['aksi'=>'hapus','id'=>$id])['kode']);
+    sama([], daftar_anak($db));
+}
+function test_kelola_pengeluaran_sekali_simpan() {
+    $db = db_uji(); [$ck, $c] = masuk($db);
+    $token = ambil_input(minta('GET', 'admin/pengeluaran.php', [], $ck)['isi'], 'token');
+    $d = ['csrf'=>$c,'aksi'=>'simpan','id'=>'','token'=>$token,'tanggal'=>'2026-09-12','keperluan'=>'Beli sapu','jumlah'=>'35.000'];
+    sama(303, minta('POST', 'admin/pengeluaran.php', $d, $ck)['kode']);
+    sama(303, minta('POST', 'admin/pengeluaran.php', $d, $ck)['kode']);
+    sama(1, count(daftar_pengeluaran($db)), 'klik ganda');
+    memuat('Beli sapu', minta('GET', 'admin/pengeluaran.php', [], $ck)['isi']);
+    $d['jumlah'] = '25rb';
+    $d['token'] = ambil_input(minta('GET', 'admin/pengeluaran.php', [], $ck)['isi'], 'token');
+    $r = minta('POST', 'admin/pengeluaran.php', $d, $ck);
+    memuat('Nominal tidak dikenali', $r['isi']); memuat('value="25rb"', $r['isi']);
+    $id = daftar_pengeluaran($db)[0]['id'];
+    minta('POST', 'admin/pengeluaran.php', ['csrf'=>$c,'aksi'=>'hapus','id'=>$id], $ck);
+    sama([], daftar_pengeluaran($db));
+}
+function test_pengaturan() {
+    $db = db_uji(); [$ck, $c] = masuk($db);
+    $kirim = fn(array $d) => minta('POST', 'admin/pengaturan.php', ['csrf' => $c] + $d, $ck);
+    sama(303, $kirim(['aksi'=>'kelas','nama_kelas'=>'Kelas 4A','iuran'=>'30.000'])['kode']);
+    sama(30000, pengaturan($db)['iuran']);
+    $lama = pengaturan($db)['kode_link'];
+    memuat("index.php?k=$lama", minta('GET', 'admin/pengaturan.php', [], $ck)['isi']);
+    $kirim(['aksi'=>'link']);
+    sama(true, pengaturan($db)['kode_link'] !== $lama);
+    memuat('Password lama salah', $kirim(['aksi'=>'password','lama'=>'salah','baru'=>'rahasiabaru1'])['isi']);
+    memuat('minimal 8', $kirim(['aksi'=>'password','lama'=>'rahasia123','baru'=>'pendek'])['isi']);
+    sama(303, $kirim(['aksi'=>'password','lama'=>'rahasia123','baru'=>'rahasiabaru1'])['kode']);
+    sama(true, password_verify('rahasiabaru1', $db->query('SELECT hash FROM bendahara')->fetchColumn()));
+}

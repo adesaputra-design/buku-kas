@@ -7,6 +7,12 @@ function kepala(string $judul, bool $admin = false): void {
         . '<meta name="robots" content="noindex,nofollow">'
         . '<title>' . e($judul) . '</title>'
         . '<link rel="stylesheet" href="' . $akar . 'assets/style.css"></head><body><main>';
+    if ($admin) {
+        echo '<nav>';
+        $menu = ['index' => 'Beranda', 'pembayaran' => 'Pembayaran', 'pengeluaran' => 'Pengeluaran', 'anak' => 'Anak', 'sukarela' => 'Sukarela', 'pengaturan' => 'Pengaturan'];
+        foreach ($menu as $halaman => $label) echo '<a href="' . $halaman . '.php">' . $label . '</a>';
+        echo '<form method="post" action="../logout.php">' . csrf_field() . '<button class="kedua">Keluar</button></form></nav>';
+    }
 }
 
 function kaki(): void {
@@ -66,4 +72,12 @@ function tabel_html(array $baris, array $periode, bool $publik): string {
         $h .= ($tanda === '' ? 'kosong' : $tanda) . ' ' . strtolower($arti) . ' &nbsp; ';
     }
     return $h . '</p>';
+}
+
+function pilihan_bulan(array $periode, string $terpilih): string {
+    $h = '';
+    foreach ($periode as $ym) {
+        $h .= '<option value="' . $ym . '"' . ($ym === $terpilih ? ' selected' : '') . '>' . label_bulan($ym) . '</option>';
+    }
+    return $h;
 }

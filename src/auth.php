@@ -70,3 +70,12 @@ function pakai_token_form(string $t): bool {
     unset($_SESSION['token_form'][$t]);
     return true;
 }
+
+function ganti_password(PDO $db, string $lama, string $baru): void {
+    $id = (int) ($_SESSION['bendahara'] ?? 0);
+    $hash = (string) jalankan($db, 'SELECT hash FROM bendahara WHERE id = ?', [$id])->fetchColumn();
+    if (!password_verify($lama, $hash)) throw new ValidasiGagal('Password lama salah.');
+    if (strlen($baru) < 8) throw new ValidasiGagal('Password baru minimal 8 karakter.');
+    jalankan($db, 'UPDATE bendahara SET hash = ? WHERE id = ?', [password_hash($baru, PASSWORD_DEFAULT), $id]);
+    session_regenerate_id(true);
+}
