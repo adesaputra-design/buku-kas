@@ -29,3 +29,28 @@ td.angka { text-align:right; white-space:nowrap; }
 .s-belum { background:#fdeaea; color:#a8352b; } .s-tidak_ditagih { color:#9aa3ab; } .s-bebas { background:#e7eefc; color:#2a4ea0; }
 .legenda { font-size:.82rem; color:#5b6670; }
 .rincian form { display:inline; }
+
+/* Halaman anggota */
+body.anggota { background:#f0fdfa; color:#134e4a; font-family:"Be Vietnam Pro", system-ui, "Segoe UI", sans-serif; }
+.anggota main { max-width:560px; }
+.anggota h1 { margin-bottom:0; } .anggota h2 { font-size:1rem; }
+.anggota .sub { margin:.2em 0 .6em; font-size:.85rem; color:#475569; }
+.anggota .pilih { position:sticky; top:0; z-index:2; flex-wrap:nowrap; overflow-x:auto; margin:0 -16px 12px; padding:8px 16px; background:#f0fdfa; border-bottom:1px solid #99f6e4; }
+.anggota .pilih a { flex:0 0 auto; position:relative; min-width:58px; min-height:48px; padding:4px 8px; display:flex; flex-direction:column; align-items:center; justify-content:center; line-height:1.15; color:#134e4a; border:1px solid #0f766e; border-radius:12px; }
+.anggota .pilih small { font-size:.68rem; }
+.anggota .pilih a[aria-current] { background:#0f766e; color:#fff; font-weight:600; }
+.anggota a:focus-visible { outline:3px solid #d97706; outline-offset:2px; }
+.capaian, .daftar, .kas { background:#fff; border:1px solid #99f6e4; border-radius:14px; }
+.capaian { padding:14px; margin-bottom:12px; } .capaian p { margin:0; } .capaian b { font-size:1.25rem; }
+.batang { height:10px; margin-top:8px; background:#e8f1f4; border-radius:99px; overflow:hidden; }
+.batang div { height:100%; background:#0f766e; }
+.daftar { list-style:none; margin:0; padding:0; }
+.daftar li { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:11px 14px; border-bottom:1px solid #e8f1f4; }
+.daftar li:last-child { border-bottom:0; }
+.daftar .nama { min-width:0; overflow-wrap:anywhere; }
+.lencana { flex:0 0 auto; font-size:.78rem; font-weight:600; border-radius:99px; padding:4px 10px; white-space:nowrap; }
+.anggota .s-lunas { background:#ccfbf1; color:#115e59; } .anggota .s-sebagian { background:#fef3c7; color:#78350f; }
+.anggota .s-belum { background:#fee2e2; color:#991b1b; } .anggota .s-akan, .anggota .s-tidak_ditagih { background:#f1f5f9; color:#475569; }
+.kas { margin:0; padding:14px; background:#134e4a; border-color:#134e4a; color:#fff; }
+.kas div { display:flex; justify-content:space-between; gap:10px; padding:2px 0; } .kas dd { margin:0; white-space:nowrap; }
+.kas .utama { margin-top:6px; padding-top:8px; border-top:1px solid #2dd4bf; font-size:1.25rem; font-weight:700; }

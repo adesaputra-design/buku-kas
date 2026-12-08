@@ -71,6 +71,8 @@ Pemilik memilih A.
 
 ## Halaman umum (tanpa login)
 
+**Diperbarui 8 Desember 2026:** pemilik memilih tampilan **C, "Fokus per Bulan"** (lihat `docs/desain/index.html`). Halaman anggota menampilkan satu bulan: baris pilihan bulan, "N dari M anak lunas", daftar nama dengan label status, lalu kas dan pengeluaran. Bulan yang dibuka pertama adalah bulan berjalan. Sketsa tabel setahun di bawah kini hanya berlaku untuk beranda bendahara; aturan privasinya tetap berlaku untuk halaman anggota.
+
 ```
 Iuran Kelas ...                 Juli 2026 - Juni 2027
 

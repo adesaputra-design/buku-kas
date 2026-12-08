@@ -66,7 +66,7 @@ function test_umum_tanpa_kode_tidak_bocor() {
 }
 function test_umum_dengan_kode() {
     $db = db_uji(); isi_contoh($db);
-    $r = minta('GET', 'index.php?k=' . pengaturan($db)['kode_link']);
+    $r = minta('GET', 'index.php?b=2026-08&k=' . pengaturan($db)['kode_link']);
     sama(200, $r['kode']);
     foreach (['Andi', 'Beli sapu', 'Rp65.000', 'Jul', 'noindex', '✓'] as $c) memuat($c, $r['isi']);
     sama(false, (bool) stripos($r['isi'], 'bebas'), 'penanda bebas bocor');
@@ -239,4 +239,35 @@ function test_ubah_pengeluaran_setelah_salah_ketik_tidak_menggandakan() {
     $d = ['id'=>ambil_input($form, 'id'), 'token'=>ambil_input($form, 'token'), 'jumlah'=>'40.000'] + $d;
     minta('POST', 'admin/pengeluaran.php', $d, $ck);
     sama([40000], array_map('intval', array_column(daftar_pengeluaran($db), 'jumlah')));
+}
+
+/** Status yang tampil per nama pada halaman anggota. */
+function status_tampil(string $html): array {
+    preg_match_all('~<li><span class="nama">(.*?)</span><span class="lencana s-(\w+)">~', $html, $m);
+    return array_combine($m[1], $m[2]);
+}
+function test_umum_per_bulan() {
+    $db = db_uji(); isi_contoh($db);
+    tambah_anak($db, 'Bunga', '2026-12');
+    $c = tambah_anak($db, 'Citra', '2026-07');
+    simpan_pembayaran($db, null, $c, '2026-08-05', 10000, 'muka', null, '');
+    $k = pengaturan($db)['kode_link'];
+    $r = minta('GET', "index.php?k=$k&b=2026-07")['isi'];
+    sama(['Andi'=>'lunas', 'Bunga'=>'tidak_ditagih', 'Citra'=>'sebagian'], status_tampil($r));
+    memuat('<b>1 dari 2</b> anak lunas untuk Jul 2026', $r);
+    memuat("index.php?k=$k&amp;b=2027-06", $r);
+    memuat('href="index.php?k=' . $k . '&amp;b=2026-07" aria-current="true"', $r);
+    sama(false, (bool) stripos($r, 'bebas'));
+    sama(false, str_contains($r, 'Rp10.000'), 'nominal cicilan tidak ditampilkan');
+}
+function test_umum_bulan_tidak_sah_pakai_bulan_berjalan() {
+    $db = db_uji(); isi_contoh($db);
+    $k = pengaturan($db)['kode_link'];
+    $awal = bulan_awal(periode_bulan('2026-07'), bulan_sekarang());
+    foreach (['', '&b=2030-01', '&b[]=1', '&b=%3Cscript%3E'] as $tambahan) {
+        $r = minta('GET', "index.php?k=$k$tambahan");
+        sama(200, $r['kode'], $tambahan);
+        memuat('b=' . $awal . '" aria-current="true"', $r['isi']);
+        sama(false, str_contains($r['isi'], '<script>"'));
+    }
 }

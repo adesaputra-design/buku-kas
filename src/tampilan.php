@@ -1,12 +1,14 @@
 <?php
-function kepala(string $judul, bool $admin = false): void {
+function kepala(string $judul, bool $admin = false, string $tema = ''): void {
     $akar = $admin ? '../' : '';
     header('Referrer-Policy: no-referrer');
     echo '<!DOCTYPE html><html lang="id"><head><meta charset="utf-8">'
         . '<meta name="viewport" content="width=device-width, initial-scale=1">'
         . '<meta name="robots" content="noindex,nofollow">'
         . '<title>' . e($judul) . '</title>'
-        . '<link rel="stylesheet" href="' . $akar . 'assets/style.css"></head><body><main>';
+        . '<link rel="stylesheet" href="' . $akar . 'assets/style.css">'
+        . ($tema === 'anggota' ? '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap">' : '')
+        . '</head><body' . ($tema !== '' ? ' class="' . $tema . '"' : '') . '><main>';
     if ($admin) {
         echo '<nav>';
         $menu = ['index' => 'Beranda', 'pembayaran' => 'Pembayaran', 'pengeluaran' => 'Pengeluaran', 'anak' => 'Anak', 'sukarela' => 'Sukarela', 'pengaturan' => 'Pengaturan'];
@@ -42,16 +44,16 @@ function ringkasan_html(array $r): string {
     return $h . '</div>';
 }
 
-/** Tabel anak x bulan. Bila $publik, status bebas disamarkan sebelum HTML dibuat. */
-function tabel_html(array $baris, array $periode, bool $publik): string {
+/** Tabel anak x bulan untuk bendahara. */
+function tabel_html(array $baris, array $periode): string {
     $jenis = [
         'lunas' => ['✓', 'Lunas'],
         'sebagian' => ['◐', 'Baru sebagian'],
         'belum' => ['✗', 'Belum bayar'],
         'akan' => ['', 'Belum waktunya'],
         'tidak_ditagih' => ['·', 'Tidak ditagih'],
+        'bebas' => ['B', 'Bebas iuran'],
     ];
-    if (!$publik) $jenis['bebas'] = ['B', 'Bebas iuran'];
 
     $h = '<div class="geser"><table class="iuran"><thead><tr><th>Nama</th>';
     foreach ($periode as $ym) {
@@ -61,7 +63,7 @@ function tabel_html(array $baris, array $periode, bool $publik): string {
     foreach ($baris as $a) {
         $h .= '<tr><th>' . e($a['nama']) . '</th>';
         foreach ($periode as $ym) {
-            $s = $publik ? status_publik($a['sel'][$ym]) : $a['sel'][$ym];
+            $s = $a['sel'][$ym];
             $h .= '<td class="s-' . $s . '" title="' . label_bulan($ym) . ': ' . $jenis[$s][1] . '">' . $jenis[$s][0] . '</td>';
         }
         $h .= '</tr>';
@@ -80,4 +82,27 @@ function pilihan_bulan(array $periode, string $terpilih): string {
         $h .= '<option value="' . $ym . '"' . ($ym === $terpilih ? ' selected' : '') . '>' . label_bulan($ym) . '</option>';
     }
     return $h;
+}
+
+/** Daftar status satu bulan untuk anggota. Bebas disamarkan sebelum HTML dibuat. */
+function daftar_bulan_html(array $baris, string $ym): string {
+    $jenis = [
+        'lunas' => '✓ Lunas',
+        'sebagian' => '◐ Sebagian',
+        'belum' => '✗ Belum',
+        'akan' => 'Belum waktunya',
+        'tidak_ditagih' => '· Tidak ditagih',
+    ];
+    $ditagih = $lunas = 0;
+    $isi = '';
+    foreach ($baris as $a) {
+        $s = status_publik($a['sel'][$ym]);
+        if ($s !== 'tidak_ditagih') $ditagih++;
+        if ($s === 'lunas') $lunas++;
+        $isi .= '<li><span class="nama">' . e($a['nama']) . '</span><span class="lencana s-' . $s . '">' . $jenis[$s] . '</span></li>';
+    }
+    $persen = $ditagih ? (int) round($lunas / $ditagih * 100) : 0;
+    return '<div class="capaian"><p><b>' . $lunas . ' dari ' . $ditagih . '</b> anak lunas untuk ' . label_bulan($ym) . '</p>'
+        . '<div class="batang" aria-hidden="true"><div style="width:' . $persen . '%"></div></div></div>'
+        . '<ul class="daftar">' . ($isi ?: '<li>Belum ada data anak.</li>') . '</ul>';
 }

@@ -10,7 +10,7 @@ echo '<h1>' . e($p['nama_kelas']) . '</h1>';
 tampilkan_pesan();
 echo ringkasan_html(ringkasan($db));
 echo '<h2>Pembayaran per bulan</h2>';
-echo tabel_html(tabel_iuran($db, bulan_sekarang()), periode_bulan($p['awal_periode']), false);
+echo tabel_html(tabel_iuran($db, bulan_sekarang()), periode_bulan($p['awal_periode']));
 if ($cicilan) {
     echo '<h2>Cicilan belum lunas</h2><ul>';
     foreach ($cicilan as $c) {

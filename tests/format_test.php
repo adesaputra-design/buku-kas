@@ -25,3 +25,9 @@ function test_konfigurasi_tes_ikut_git() {
     exec('git -C ' . escapeshellarg(dirname(__DIR__)) . ' ls-files tests/config.php', $keluaran);
     sama(['tests/config.php'], $keluaran);
 }
+function test_bulan_awal_dibatasi_periode() {
+    $p = periode_bulan('2026-07');
+    sama('2026-12', bulan_awal($p, '2026-12'));
+    sama('2026-07', bulan_awal($p, '2026-01'));
+    sama('2027-06', bulan_awal($p, '2027-09'));
+}
