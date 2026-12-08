@@ -21,3 +21,7 @@ function test_periode() {
 function test_bulan_sekarang_pakai_jakarta() {
     sama('2027-01', bulan_sekarang(new DateTimeImmutable('2026-12-31 18:00:00 UTC')));
 }
+function test_konfigurasi_tes_ikut_git() {
+    exec('git -C ' . escapeshellarg(dirname(__DIR__)) . ' ls-files tests/config.php', $keluaran);
+    sama(['tests/config.php'], $keluaran);
+}

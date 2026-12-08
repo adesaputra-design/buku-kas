@@ -229,3 +229,14 @@ function test_galat_database_tidak_membocorkan_detail() {
         proc_terminate($proses);
     }
 }
+
+function test_ubah_pengeluaran_setelah_salah_ketik_tidak_menggandakan() {
+    $db = db_uji(); [$ck, $c] = masuk($db);
+    $id = simpan_pengeluaran($db, null, '2026-09-12', 'Beli sapu', 35000);
+    $token = ambil_input(minta('GET', "admin/pengeluaran.php?ubah=$id", [], $ck)['isi'], 'token');
+    $d = ['csrf'=>$c,'aksi'=>'simpan','id'=>$id,'token'=>$token,'tanggal'=>'2026-09-12','keperluan'=>'Beli sapu','jumlah'=>'40rb'];
+    $form = minta('POST', 'admin/pengeluaran.php', $d, $ck)['isi'];
+    $d = ['id'=>ambil_input($form, 'id'), 'token'=>ambil_input($form, 'token'), 'jumlah'=>'40.000'] + $d;
+    minta('POST', 'admin/pengeluaran.php', $d, $ck);
+    sama([40000], array_map('intval', array_column(daftar_pengeluaran($db), 'jumlah')));
+}

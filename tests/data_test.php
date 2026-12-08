@@ -53,3 +53,13 @@ function test_ubah_setelah_iuran_naik_bulan_lunas_tetap_lunas() {
     bayar($db,$a,25000,'muka',$p);
     sama(['jumlah'=>25000,'target'=>25000], catatan_anak($db,$a)['terbayar']['2026-07']);
 }
+function test_ubah_cicilan_yang_bulannya_sudah_dibebaskan() {
+    $db = db_uji(); $a = tambah_anak($db,'Andi','2026-07');
+    $p = bayar($db,$a,10000); set_bebas($db,$a,['2026-07'],true);
+    simpan_pembayaran($db,$p,$a,'2026-07-06',10000,'muka',['2026-07'],'tunai');
+    sama(10000, jml($db,$a,'2026-07'));
+    bayar($db,$a,25000,'muka',$p);
+    sama(10000, jml($db,$a,'2026-07'), 'bulan bebas tidak menerima uang tambahan');
+    sama(15000, jml($db,$a,'2026-08'));
+    sama(['2026-07'], catatan_anak($db,$a)['bebas']);
+}

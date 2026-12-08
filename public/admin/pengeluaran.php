@@ -24,11 +24,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 $semua = daftar_pengeluaran($db);
+$gagal = $galat !== '';
+// Setelah isian ditolak, formulir harus tetap mengubah catatan yang sama.
+$dicari = $gagal ? (int) isian('id') : (int) ($_GET['ubah'] ?? 0);
 $ubah = null;
 foreach ($semua as $x) {
-    if ((int) $x['id'] === (int) ($_GET['ubah'] ?? 0)) $ubah = $x;
+    if ((int) $x['id'] === $dicari) $ubah = $x;
 }
-$gagal = $galat !== '';
 $nilai = fn(string $nama, string $awal) => e($gagal ? isian($nama) : $awal);
 $saldo = ringkasan($db)['saldo'];
 

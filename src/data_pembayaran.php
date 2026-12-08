@@ -7,19 +7,24 @@ function pratinjau_pembayaran(PDO $db, ?int $id, int $anak, int $nominal, string
     if ($nominal < 1) throw new ValidasiGagal('Nominal harus lebih dari nol.');
     $p = pengaturan($db);
     $c = catatan_anak($db, $anak, $id);
-    $terbuka = bulan_terbuka(periode_bulan($p['awal_periode']), $a['mulai'], $c['terbayar'], $c['bebas'], $p['iuran']);
 
-    // Saat mengubah pembayaran, bulan miliknya tetap memakai target iuran semula.
-    if ($id !== null) {
-        $lama = jalankan($db, 'SELECT bulan, target FROM pembayaran_bulan WHERE pembayaran_id = ? AND anak_id = ?', [$id, $anak])
-            ->fetchAll(PDO::FETCH_KEY_PAIR);
-        foreach ($terbuka as &$t) {
-            if (isset($lama[$t['bulan']]) && !isset($c['terbayar'][$t['bulan']])) {
-                $t['target'] = $t['kurang'] = (int) $lama[$t['bulan']];
-            }
-        }
-        unset($t);
+    // Bulan yang sudah diisi pembayaran yang sedang diubah.
+    $lama = [];
+    foreach (jalankan($db, 'SELECT bulan, nominal, target FROM pembayaran_bulan WHERE pembayaran_id = ? AND anak_id = ?', [$id ?? 0, $anak]) as $r) {
+        $lama[$r['bulan']] = ['nominal' => (int) $r['nominal'], 'target' => (int) $r['target']];
     }
+    // Uang yang sudah masuk ke bulan yang kemudian dibebaskan tetap boleh di sana.
+    $bebas = array_values(array_diff($c['bebas'], array_keys($lama)));
+    $terbuka = bulan_terbuka(periode_bulan($p['awal_periode']), $a['mulai'], $c['terbayar'], $bebas, $p['iuran']);
+    foreach ($terbuka as &$t) {
+        $l = $lama[$t['bulan']] ?? null;
+        if (!$l) continue;
+        // Bulan miliknya tetap memakai target iuran semula.
+        if (!isset($c['terbayar'][$t['bulan']])) $t['target'] = $t['kurang'] = $l['target'];
+        // Bulan bebas tidak menerima tambahan melebihi yang dulu masuk.
+        if (in_array($t['bulan'], $c['bebas'], true)) $t['kurang'] = min($t['kurang'], $l['nominal']);
+    }
+    unset($t);
     return alokasi($nominal, $terbuka, $mode, $pilihan) + ['terbuka' => $terbuka];
 }
 
