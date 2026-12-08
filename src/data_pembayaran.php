@@ -15,7 +15,7 @@ function pratinjau_pembayaran(PDO $db, ?int $id, int $anak, int $nominal, string
     }
     // Uang yang sudah masuk ke bulan yang kemudian dibebaskan tetap boleh di sana.
     $bebas = array_values(array_diff($c['bebas'], array_keys($lama)));
-    $terbuka = bulan_terbuka(periode_bulan($p['awal_periode']), $a['mulai'], $c['terbayar'], $bebas, $p['iuran']);
+    $terbuka = bulan_terbuka(semua_bulan($db), $a['mulai'], $c['terbayar'], $bebas, $p['iuran']);
     foreach ($terbuka as &$t) {
         $l = $lama[$t['bulan']] ?? null;
         if (!$l) continue;

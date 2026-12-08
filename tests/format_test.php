@@ -31,3 +31,11 @@ function test_bulan_awal_dibatasi_periode() {
     sama('2026-07', bulan_awal($p, '2026-01'));
     sama('2027-06', bulan_awal($p, '2027-09'));
 }
+function test_rentang_bulan_mencakup_tahun_ajaran_berikutnya() {
+    $r = rentang_bulan('2026-07', '2026-12');
+    sama(24, count($r)); sama('2026-07', $r[0]); sama('2028-06', $r[23]);
+    sama('2028-06', rentang_bulan('2026-07', '2027-06')[23]);
+    sama(36, count(rentang_bulan('2026-07', '2027-07')));
+    sama(24, count(rentang_bulan('2026-07', '2026-01')));
+    sama(['2026/2027', '2027/2028'], array_keys(per_tahun_ajaran($r)));
+}

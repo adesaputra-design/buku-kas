@@ -65,6 +65,7 @@ return [
 
 1. **Pengaturan**: isi nama kelas dan nominal iuran.
 2. **Anak**: tambah nama (cukup nama panggilan), pilih bulan mulai ditagih.
+   Untuk banyak nama sekaligus, buka **Tambah banyak nama sekaligus**, tempel daftarnya (satu nama per baris, misalnya dari `daftar-nama.txt`), lalu pilih bulan mulai.
 3. **Pembayaran** dan **Pengeluaran**: masukkan catatan sejak Juli dengan tanggal aslinya.
 4. Cocokkan saldo di Beranda dengan uang yang dipegang.
 5. **Pengaturan → Salin link**, lalu bagikan ke grup.

@@ -30,7 +30,7 @@ function ringkasan(PDO $db): array {
 }
 
 function tabel_iuran(PDO $db, string $sekarang): array {
-    $periode = periode_bulan(pengaturan($db)['awal_periode']);
+    $periode = rentang_bulan(pengaturan($db)['awal_periode'], $sekarang);
     $hasil = [];
     foreach (jalankan($db, 'SELECT id, nama, mulai FROM anak WHERE aktif = 1 ORDER BY nama')->fetchAll() as $a) {
         $c = catatan_anak($db, (int) $a['id']);

@@ -75,11 +75,12 @@ function test_umum_dengan_kode() {
 }
 function test_umum_teks_di_escape_dan_link_lama_mati() {
     $db = db_uji();
-    tambah_anak($db, '<script>"x\'', '2026-07');
+    $id = tambah_anak($db, '<script>"x\'', '2026-07');
+    set_bebas($db, $id, ['2026-07'], true); // hanya yang sudah lunas yang tampil
     simpan_pengeluaran($db, null, '2026-09-12', '<b>sapu</b>', 1000);
     $kode = pengaturan($db)['kode_link'];
-    $r = minta('GET', "index.php?k=$kode");
-    sama(false, str_contains($r['isi'], '<script>'));
+    $r = minta('GET', "index.php?k=$kode&b=2026-07");
+    sama(false, str_contains($r['isi'], '<script>"'));
     sama(false, str_contains($r['isi'], '<b>sapu'));
     memuat('&lt;script&gt;&quot;x&#039;', $r['isi']);
     ganti_kode_link($db);
@@ -251,23 +252,73 @@ function test_umum_per_bulan() {
     tambah_anak($db, 'Bunga', '2026-12');
     $c = tambah_anak($db, 'Citra', '2026-07');
     simpan_pembayaran($db, null, $c, '2026-08-05', 10000, 'muka', null, '');
+    tambah_anak($db, 'Dewi', '2026-07');
     $k = pengaturan($db)['kode_link'];
     $r = minta('GET', "index.php?k=$k&b=2026-07")['isi'];
-    sama(['Andi'=>'lunas', 'Bunga'=>'tidak_ditagih', 'Citra'=>'sebagian'], status_tampil($r));
-    memuat('<b>1 dari 2</b> anak lunas untuk Jul 2026', $r);
-    memuat("index.php?k=$k&amp;b=2027-06", $r);
-    memuat('href="index.php?k=' . $k . '&amp;b=2026-07" aria-current="true"', $r);
+    // Hanya yang sudah membayar (atau dibebaskan) yang tampil, urut abjad.
+    sama(['Andi'=>'lunas', 'Citra'=>'sebagian'], status_tampil($r));
+    memuat('<b>1 dari 3</b> anak lunas untuk Jul 2026', $r);
+    sama(false, str_contains($r, 'Dewi'));
+    memuat('<option value="2026-07" selected>', $r);
+    memuat('<option value="2028-06">', $r);
+    memuat('<optgroup label="2027/2028">', $r);
+    memuat('name="k" value="' . $k . '"', $r);
     sama(false, (bool) stripos($r, 'bebas'));
     sama(false, str_contains($r, 'Rp10.000'), 'nominal cicilan tidak ditampilkan');
+    $r = minta('GET', "index.php?k=$k&b=2027-05")['isi'];
+    memuat('Belum ada yang membayar', $r); sama([], status_tampil($r));
 }
 function test_umum_bulan_tidak_sah_pakai_bulan_berjalan() {
     $db = db_uji(); isi_contoh($db);
     $k = pengaturan($db)['kode_link'];
-    $awal = bulan_awal(periode_bulan('2026-07'), bulan_sekarang());
-    foreach (['', '&b=2030-01', '&b[]=1', '&b=%3Cscript%3E'] as $tambahan) {
+    $awal = bulan_awal(rentang_bulan('2026-07', bulan_sekarang()), bulan_sekarang());
+    foreach (['', '&b=2040-01', '&b[]=1', '&b=%3Cscript%3E', '&h[]=1', '&h=-5'] as $tambahan) {
         $r = minta('GET', "index.php?k=$k$tambahan");
         sama(200, $r['kode'], $tambahan);
-        memuat('b=' . $awal . '" aria-current="true"', $r['isi']);
+        memuat('<option value="' . $awal . '" selected>', $r['isi']);
         sama(false, str_contains($r['isi'], '<script>"'));
     }
+}
+function test_header_dan_kutipan_halaman_anggota() {
+    $db = db_uji();
+    $r = minta('GET', 'index.php?k=' . pengaturan($db)['kode_link'])['isi'];
+    memuat('<h1 class="judul">Kas Kelas Santri<br>SMP TQS Assalaam - Tepus - GunKid</h1>', $r);
+    memuat('<blockquote class="kutipan"><p>“Bersegeralah kalian untuk mengeluarkan sedekah, karena sungguh bencana tak dapat melewati sedekah” (HR Thabrani)</p></blockquote>', $r);
+    sama(false, str_contains($r, 'vitiligo'));
+}
+function test_footer_di_semua_halaman() {
+    $db = db_uji(); [$ck] = masuk($db);
+    $tautan = '<a href="https://akstudio.web.id/" target="_blank" rel="noopener noreferrer">Developed by Adha Kreativai Studio</a>';
+    foreach (['index.php?k=' . pengaturan($db)['kode_link'], 'index.php', 'login.php', 'admin/index.php', 'admin/pembayaran.php'] as $url) {
+        $r = minta('GET', $url, [], $ck)['isi'];
+        memuat($tautan, $r);
+        sama(1, substr_count($r, '<footer'), $url);
+    }
+}
+
+function test_umum_urutan_dan_paginasi_pengeluaran() {
+    $db = db_uji();
+    for ($i = 1; $i <= 7; $i++) simpan_pengeluaran($db, null, "2026-09-0$i", "Belanja ke-$i", 1000);
+    $k = pengaturan($db)['kode_link'];
+    $r = minta('GET', "index.php?k=$k")['isi'];
+    sama(true, strpos($r, 'Kas kelas</h2>') < strpos($r, 'Pengeluaran</h2>'));
+    sama(true, strpos($r, 'Pengeluaran</h2>') < strpos($r, '<select name="b"'));
+    sama(5, substr_count($r, 'Belanja ke-')); memuat('Belanja ke-7', $r); memuat('Halaman 1 dari 2', $r);
+    memuat("index.php?k=$k&amp;b=", $r); memuat('&amp;h=2#pengeluaran', $r);
+    foreach (['2', '99'] as $h) {
+        $r = minta('GET', "index.php?k=$k&h=$h")['isi'];
+        sama(2, substr_count($r, 'Belanja ke-'), $h); memuat('Belanja ke-1', $r); memuat('Halaman 2 dari 2', $r);
+    }
+}
+function test_tambah_banyak_nama_lewat_halaman() {
+    $db = db_uji(); [$ck, $c] = masuk($db);
+    memuat('name="daftar"', minta('GET', 'admin/anak.php', [], $ck)['isi']);
+    sama(303, minta('POST', 'admin/anak.php', ['csrf'=>$c,'aksi'=>'banyak','daftar'=>"1. Dodi\n2. Budi",'mulai'=>'2026-07'], $ck)['kode']);
+    sama(['Budi','Dodi'], array_column(daftar_anak($db), 'nama'));
+}
+function test_beranda_per_tahun_ajaran() {
+    $db = db_uji(); [$ck] = masuk($db); tambah_anak($db, 'Andi', '2026-07');
+    $r = minta('GET', 'admin/index.php?t=2027%2F2028', [], $ck)['isi'];
+    memuat('title="Jul 2027: ', $r); sama(false, str_contains($r, 'title="Jul 2026: '));
+    memuat('title="Jul 2026: ', minta('GET', 'admin/index.php?t=ngawur', [], $ck)['isi']);
 }

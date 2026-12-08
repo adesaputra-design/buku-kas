@@ -37,7 +37,7 @@ function buat_skema(PDO $db): void {
         if (trim($sql) !== '') $db->exec($sql);
     }
     $db->prepare('INSERT IGNORE INTO pengaturan (id, nama_kelas, iuran, awal_periode, kode_link) VALUES (1, ?, 25000, ?, ?)')
-        ->execute(['Kelas', '2026-07', bin2hex(random_bytes(16))]);
+        ->execute(['SMP TQS Assalaam - Tepus - GunKid', '2026-07', bin2hex(random_bytes(16))]);
 }
 
 function jalankan(PDO $db, string $sql, array $isi = []): PDOStatement {

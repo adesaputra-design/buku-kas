@@ -18,7 +18,9 @@ function kepala(string $judul, bool $admin = false, string $tema = ''): void {
 }
 
 function kaki(): void {
-    echo '</main></body></html>';
+    echo '</main><footer class="kaki">'
+        . '<a href="https://akstudio.web.id/" target="_blank" rel="noopener noreferrer">Developed by Adha Kreativai Studio</a>'
+        . '</footer></body></html>';
 }
 
 /** Simpan pesan lalu arahkan (pola Post-Redirect-Get). */
@@ -84,25 +86,23 @@ function pilihan_bulan(array $periode, string $terpilih): string {
     return $h;
 }
 
-/** Daftar status satu bulan untuk anggota. Bebas disamarkan sebelum HTML dibuat. */
+/**
+ * Status satu bulan untuk anggota. Hanya yang sudah membayar yang ditampilkan;
+ * bebas disamarkan menjadi lunas sebelum HTML dibuat.
+ */
 function daftar_bulan_html(array $baris, string $ym): string {
-    $jenis = [
-        'lunas' => '✓ Lunas',
-        'sebagian' => '◐ Sebagian',
-        'belum' => '✗ Belum',
-        'akan' => 'Belum waktunya',
-        'tidak_ditagih' => '· Tidak ditagih',
-    ];
+    $jenis = ['lunas' => '✓ Lunas', 'sebagian' => '◐ Sebagian'];
     $ditagih = $lunas = 0;
     $isi = '';
     foreach ($baris as $a) {
         $s = status_publik($a['sel'][$ym]);
         if ($s !== 'tidak_ditagih') $ditagih++;
         if ($s === 'lunas') $lunas++;
+        if (!isset($jenis[$s])) continue;
         $isi .= '<li><span class="nama">' . e($a['nama']) . '</span><span class="lencana s-' . $s . '">' . $jenis[$s] . '</span></li>';
     }
     $persen = $ditagih ? (int) round($lunas / $ditagih * 100) : 0;
     return '<div class="capaian"><p><b>' . $lunas . ' dari ' . $ditagih . '</b> anak lunas untuk ' . label_bulan($ym) . '</p>'
         . '<div class="batang" aria-hidden="true"><div style="width:' . $persen . '%"></div></div></div>'
-        . '<ul class="daftar">' . ($isi ?: '<li>Belum ada data anak.</li>') . '</ul>';
+        . '<ul class="daftar">' . ($isi ?: '<li>Belum ada yang membayar untuk bulan ini.</li>') . '</ul>';
 }

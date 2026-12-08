@@ -11,6 +11,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             case 'tambah':
                 tambah_anak($db, isian('nama'), isian('mulai'));
                 kembali('anak.php', 'Anak ditambahkan.');
+            case 'banyak':
+                $h = tambah_banyak_anak($db, isian('daftar'), isian('mulai'));
+                $pesan = $h['ditambah'] . ' anak ditambahkan.';
+                if ($h['dilewati']) $pesan .= ' Dilewati karena sudah ada: ' . implode(', ', $h['dilewati']) . '.';
+                kembali('anak.php', $pesan);
             case 'ubah':
                 ubah_anak($db, $id, isian('nama'), isian('mulai'), isian('aktif') === '1');
                 kembali('anak.php', 'Data anak disimpan.');
@@ -29,7 +34,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 $p = pengaturan($db);
-$periode = periode_bulan($p['awal_periode']);
+$periode = semua_bulan($db);
 $semua = daftar_anak($db);
 $ubah = null;
 foreach ($semua as $a) {
@@ -71,6 +76,16 @@ if ($ubah):
   <label>Ditagih mulai<select name="mulai"><?= pilihan_bulan($periode, $gagal ? isian('mulai') : $periode[0]) ?></select></label>
   <button>Tambah anak</button>
 </form>
+<details class="kartu"<?= $gagal && isian('aksi') === 'banyak' ? ' open' : '' ?>>
+  <summary>Tambah banyak nama sekaligus</summary>
+  <form method="post" action="anak.php">
+    <?= csrf_field() ?>
+    <input type="hidden" name="aksi" value="banyak">
+    <label>Satu nama per baris (nomor urut boleh ikut)<textarea name="daftar" rows="10" required><?= e($gagal ? isian('daftar') : '') ?></textarea></label>
+    <label>Ditagih mulai<select name="mulai"><?= pilihan_bulan($periode, $periode[0]) ?></select></label>
+    <button>Tambah semua</button>
+  </form>
+</details>
 <?php endif ?>
 <div class="geser"><table class="rincian">
   <thead><tr><th>Nama</th><th>Ditagih mulai</th><th></th></tr></thead>

@@ -63,3 +63,22 @@ function test_ubah_cicilan_yang_bulannya_sudah_dibebaskan() {
     sama(15000, jml($db,$a,'2026-08'));
     sama(['2026-07'], catatan_anak($db,$a)['bebas']);
 }
+function test_bayar_di_muka_lanjut_ke_tahun_ajaran_berikutnya() {
+    $db = db_uji(); $a = tambah_anak($db,'Andi','2026-07');
+    bayar($db,$a,25000*14);
+    sama(25000, jml($db,$a,'2027-08')); sama(0, jml($db,$a,'2027-09'));
+    set_bebas($db,$a,['2027-10'],true);
+    sama(['2027-10'], catatan_anak($db,$a)['bebas']);
+}
+function test_tambah_banyak_nama_dibersihkan() {
+    $db = db_uji(); tambah_anak($db,'Anto','2026-07');
+    $h = tambah_banyak_anak($db, "1. Budi\r\n2. Citra Nur'ain\n\n14. Eko Contoh Panjang - \n20. \u{2060}Agus Contoh Dua\n5. Bayu  \nanto\nBudi", '2026-07');
+    sama(5, $h['ditambah']); sama(['anto','Budi'], $h['dilewati']);
+    sama(['Agus Contoh Dua','Anto','Bayu','Budi','Citra Nur\'ain','Eko Contoh Panjang'], array_column(daftar_anak($db),'nama'));
+}
+function test_tambah_banyak_nama_batal_semua_bila_satu_salah() {
+    $db = db_uji();
+    lempar(fn() => tambah_banyak_anak($db, "Budi\n" . str_repeat('x', 61), '2026-07'));
+    sama([], daftar_anak($db));
+    lempar(fn() => tambah_banyak_anak($db, " \n ", '2026-07'));
+}

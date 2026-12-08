@@ -16,7 +16,7 @@ function test_tabel_urut_nama_dan_status() {
     $t = tabel_iuran($db,'2026-12');
     sama(['Andi','Citra'], array_column($t,'nama'));
     sama('bebas', $t[0]['sel']['2026-07']); sama('tidak_ditagih', $t[1]['sel']['2026-07']);
-    sama(12, count($t[1]['sel']));
+    sama(24, count($t[1]['sel']));
 }
 function test_pengeluaran_ubah_hapus_urut() {
     $db = db_uji();

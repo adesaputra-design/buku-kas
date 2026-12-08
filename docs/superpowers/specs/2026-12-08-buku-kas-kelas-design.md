@@ -103,6 +103,15 @@ Daftar pengeluaran (tanggal, untuk apa, jumlah) selalu bisa dilihat anggota.
 
 Rumus: **Saldo = semua uang diterima (iuran + sukarela) - semua pengeluaran.**
 
+**Revisi 8 Desember 2026 (menggantikan yang bertentangan di atas):**
+
+- Judul dua baris di tengah ("Kas Kelas Santri" + nama kelas), disusul kutipan hadits.
+- Urutan: kas kelas, pengeluaran (5 baris per halaman), lalu iuran per bulan.
+- Bulan dipilih lewat dropdown yang dikelompokkan per tahun ajaran.
+- Daftar nama urut abjad dan hanya memuat yang lunas atau sebagian pada bulan itu; anak bebas iuran tetap tampil sebagai lunas.
+- Periode tidak lagi berhenti di Juni 2027: bulan tersedia sejak Juli 2026 sampai akhir tahun ajaran berikutnya dan bertambah sendiri. Beranda bendahara menampilkan satu tahun ajaran per tabel.
+- Bendahara bisa menambah banyak nama sekaligus.
+
 ## Halaman bendahara (login)
 
 - **Beranda**: ringkasan saldo dan tabel yang sama, tetapi bebas iuran dibedakan.

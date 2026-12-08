@@ -1,5 +1,7 @@
+// Pilih bulan langsung menampilkan hasil; tombol hanya cadangan tanpa JavaScript.
 (function () {
-  var baris = document.querySelector('.pilih');
-  var terpilih = baris && baris.querySelector('[aria-current]');
-  if (terpilih) baris.scrollLeft = terpilih.offsetLeft - (baris.clientWidth - terpilih.offsetWidth) / 2;
+  var form = document.querySelector('.pilih-bulan');
+  if (!form) return;
+  form.querySelector('button').hidden = true;
+  form.querySelector('select').addEventListener('change', function () { form.submit(); });
 })();
