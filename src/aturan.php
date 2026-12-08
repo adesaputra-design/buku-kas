@@ -53,7 +53,7 @@ function alokasi(int $nominal, array $terbuka, string $mode, ?array $pilihan = n
     }
 
     $peringatan = $mode === 'muka' && $sisa > 0
-        ? 'Bulan yang bisa dibayar sudah habis; sisa ' . rupiah($sisa) . ' dicatat sebagai dana sukarela.'
+        ? 'Tidak ada bulan lagi untuk sisa ' . rupiah($sisa) . ' (dari bulan yang dipilih), jadi dicatat sebagai dana sukarela.'
         : null;
     return ['baris' => $baris, 'sukarela' => $sisa, 'peringatan' => $peringatan];
 }

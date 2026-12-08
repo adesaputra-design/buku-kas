@@ -54,3 +54,20 @@ function simpan_pembayaran(PDO $db, ?int $id, int $anak, string $tanggal, int $n
 function hapus_pembayaran(PDO $db, int $id): void {
     jalankan($db, 'DELETE FROM pembayaran WHERE id = ?', [$id]);
 }
+
+function ambil_pembayaran(PDO $db, int $id): ?array {
+    $p = jalankan($db, 'SELECT id, anak_id, tanggal, nominal, catatan FROM pembayaran WHERE id = ?', [$id])->fetch();
+    if (!$p) return null;
+    $p['bulan'] = jalankan($db, 'SELECT bulan, nominal FROM pembayaran_bulan WHERE pembayaran_id = ? ORDER BY bulan', [$id])
+        ->fetchAll(PDO::FETCH_KEY_PAIR);
+    $p['sukarela'] = (int) $p['nominal'] - array_sum($p['bulan']);
+    return $p;
+}
+
+function daftar_pembayaran(PDO $db): array {
+    $ids = jalankan($db, 'SELECT p.id, a.nama FROM pembayaran p JOIN anak a ON a.id = p.anak_id ORDER BY p.tanggal DESC, p.id DESC')
+        ->fetchAll(PDO::FETCH_KEY_PAIR);
+    $hasil = [];
+    foreach ($ids as $id => $nama) $hasil[] = ambil_pembayaran($db, (int) $id) + ['nama' => $nama];
+    return $hasil;
+}

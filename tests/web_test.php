@@ -144,3 +144,69 @@ function test_pengaturan() {
     sama(303, $kirim(['aksi'=>'password','lama'=>'rahasia123','baru'=>'rahasiabaru1'])['kode']);
     sama(true, password_verify('rahasiabaru1', $db->query('SELECT hash FROM bendahara')->fetchColumn()));
 }
+
+function kirim_bayar(array &$ck, string $c, array $d): array {
+    return minta('POST', 'admin/pembayaran.php', $d + ['csrf'=>$c,'id'=>'','tanggal'=>'2026-08-05','catatan'=>'','mode'=>'muka'], $ck);
+}
+/** Isi formulir pratinjau seperti yang akan dikirim browser. */
+function dari_pratinjau(string $html): array {
+    $d = [];
+    foreach (['id','anak','tanggal','nominal','mode','catatan','token','dihitung','pilih_manual'] as $n) $d[$n] = ambil_input($html, $n);
+    preg_match_all('/name="bulan\[\]" value="([^"]+)" checked/', $html, $m);
+    $d['bulan'] = $m[1];
+    return $d;
+}
+function banyak(PDO $db): int { return (int) $db->query('SELECT COUNT(*) FROM pembayaran')->fetchColumn(); }
+
+function test_halaman_pembayaran_dijaga() {
+    db_uji();
+    foreach (['pembayaran', 'sukarela'] as $h) sama(302, minta('GET', "admin/$h.php")['kode'], $h);
+    sama(302, minta('POST', 'admin/pembayaran.php', ['aksi'=>'hapus','id'=>1])['kode']);
+    [$ck] = masuk(db_uji());
+    sama(403, minta('POST', 'admin/pembayaran.php', ['aksi'=>'hapus','id'=>1], $ck)['kode']);
+}
+function test_pratinjau_lalu_simpan_sekali() {
+    $db = db_uji(); [$ck, $c] = masuk($db); $a = tambah_anak($db, 'Andi', '2026-07');
+    $r = kirim_bayar($ck, $c, ['aksi'=>'hitung','anak'=>$a,'nominal'=>'100.000','mode'=>'sukarela']);
+    sama(200, $r['kode']); memuat('Rp75.000', $r['isi']); memuat('Jul 2026', $r['isi']);
+    sama(0, banyak($db), 'pratinjau tidak menyimpan');
+    $d = ['aksi'=>'simpan','csrf'=>$c] + dari_pratinjau($r['isi']);
+    sama(303, minta('POST', 'admin/pembayaran.php', $d, $ck)['kode']);
+    sama(303, minta('POST', 'admin/pembayaran.php', $d, $ck)['kode']);
+    sama(1, banyak($db), 'klik ganda');
+    sama(75000, ringkasan($db)['sukarela']);
+    $s = minta('GET', 'admin/sukarela.php', [], $ck)['isi'];
+    memuat('Andi', $s); memuat('Rp75.000', $s);
+    memuat('Rp100.000', minta('GET', 'admin/pembayaran.php', [], $ck)['isi']);
+}
+function test_ganti_centang_tidak_langsung_tersimpan() {
+    $db = db_uji(); [$ck, $c] = masuk($db); $a = tambah_anak($db, 'Andi', '2026-07');
+    $d = dari_pratinjau(kirim_bayar($ck, $c, ['aksi'=>'hitung','anak'=>$a,'nominal'=>'25000'])['isi']);
+    $d['bulan'] = ['2026-09'];
+    $r = minta('POST', 'admin/pembayaran.php', ['aksi'=>'simpan','csrf'=>$c] + $d, $ck);
+    sama(0, banyak($db)); memuat('Pilihan bulan berubah', $r['isi']);
+    sama(303, minta('POST', 'admin/pembayaran.php', ['aksi'=>'simpan','csrf'=>$c] + dari_pratinjau($r['isi']), $ck)['kode']);
+    sama(['2026-09'], array_keys(catatan_anak($db, $a)['terbayar']));
+}
+function test_ubah_catatan_tidak_memindahkan_bulan_lalu_hapus() {
+    $db = db_uji(); [$ck, $c] = masuk($db); $a = tambah_anak($db, 'Andi', '2026-07');
+    $p = simpan_pembayaran($db, null, $a, '2026-08-05', 25000, 'muka', ['2026-10'], '');
+    $form = minta('GET', "admin/pembayaran.php?ubah=$p", [], $ck)['isi'];
+    memuat('value="25000"', $form);
+    $r = kirim_bayar($ck, $c, ['aksi'=>'hitung','id'=>$p,'anak'=>$a,'nominal'=>'25000','catatan'=>'tunai']);
+    sama(303, minta('POST', 'admin/pembayaran.php', ['aksi'=>'simpan','csrf'=>$c] + dari_pratinjau($r['isi']), $ck)['kode']);
+    sama(['2026-10'], array_keys(catatan_anak($db, $a)['terbayar'])); sama(1, banyak($db));
+    minta('POST', 'admin/pembayaran.php', ['aksi'=>'hapus','id'=>$p,'csrf'=>$c], $ck);
+    sama(0, banyak($db));
+}
+function test_nominal_salah_ditolak() {
+    $db = db_uji(); [$ck, $c] = masuk($db); $a = tambah_anak($db, 'Andi', '2026-07');
+    $r = kirim_bayar($ck, $c, ['aksi'=>'hitung','anak'=>$a,'nominal'=>'25rb']);
+    memuat('Nominal tidak dikenali', $r['isi']); memuat('value="25rb"', $r['isi']); sama(0, banyak($db));
+}
+function test_beranda_bendahara() {
+    $db = db_uji(); [$ck] = masuk($db); $a = isi_contoh($db);
+    simpan_pembayaran($db, null, $a, '2026-09-01', 10000, 'muka', null, '');
+    $r = minta('GET', 'admin/index.php', [], $ck)['isi'];
+    memuat('class="s-bebas"', $r); memuat('bebas iuran', $r); memuat('kurang Rp15.000', $r);
+}

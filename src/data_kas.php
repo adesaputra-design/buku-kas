@@ -56,3 +56,17 @@ function rekap_sukarela(PDO $db): array {
     }
     return array_values($hasil);
 }
+
+/** Bulan yang baru terbayar sebagian pada anak aktif. */
+function daftar_cicilan(PDO $db): array {
+    $hasil = [];
+    foreach (jalankan($db, 'SELECT id, nama FROM anak WHERE aktif = 1 ORDER BY nama')->fetchAll() as $a) {
+        $c = catatan_anak($db, (int) $a['id']);
+        foreach ($c['terbayar'] as $ym => $b) {
+            if ($b['jumlah'] < $b['target'] && !in_array($ym, $c['bebas'], true)) {
+                $hasil[] = ['nama' => $a['nama'], 'bulan' => $ym, 'terbayar' => $b['jumlah'], 'kurang' => $b['target'] - $b['jumlah']];
+            }
+        }
+    }
+    return $hasil;
+}
