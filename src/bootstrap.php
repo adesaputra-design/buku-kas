@@ -1,6 +1,17 @@
 <?php
 if (!defined('APP_ROOT')) define('APP_ROOT', dirname(__DIR__));
 date_default_timezone_set('Asia/Jakarta');
+
+// Di web, detail galat hanya masuk log server, tidak pernah ke layar.
+if (PHP_SAPI !== 'cli') {
+    ini_set('display_errors', '0');
+    set_exception_handler(function (Throwable $e) {
+        error_log((string) $e);
+        if (!headers_sent()) http_response_code(500);
+        echo 'Terjadi gangguan. Coba lagi sebentar lagi, atau hubungi bendahara.';
+    });
+}
+
 foreach (glob(__DIR__ . '/*.php') as $berkas) require_once $berkas;
 
 function konfigurasi(): array {

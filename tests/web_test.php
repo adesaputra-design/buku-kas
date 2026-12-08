@@ -210,3 +210,22 @@ function test_beranda_bendahara() {
     $r = minta('GET', 'admin/index.php', [], $ck)['isi'];
     memuat('class="s-bebas"', $r); memuat('bebas iuran', $r); memuat('kurang Rp15.000', $r);
 }
+
+function test_galat_database_tidak_membocorkan_detail() {
+    putenv('BUKUKAS_TEST_DSN=mysql:host=127.0.0.1;dbname=bukukas_tidak_ada');
+    $log = sys_get_temp_dir() . '/bukukas-server-galat.log';
+    $proses = proc_open([PHP_BINARY, '-S', '127.0.0.1:8098', '-t', __DIR__ . '/../public'],
+        [1 => ['file', $log, 'w'], 2 => ['file', $log, 'a']], $pipa);
+    putenv('BUKUKAS_TEST_DSN');
+    try {
+        for ($i = 0; $i < 100 && !@fsockopen('127.0.0.1', 8098); $i++) usleep(50000);
+        $c = curl_init('http://127.0.0.1:8098/index.php');
+        curl_setopt($c, CURLOPT_RETURNTRANSFER, true);
+        $isi = curl_exec($c);
+        sama(500, curl_getinfo($c, CURLINFO_RESPONSE_CODE));
+        memuat('Terjadi gangguan', $isi);
+        foreach (['SQLSTATE', 'root', 'bukukas_tidak_ada', 'src'] as $rahasia) sama(false, str_contains($isi, $rahasia), $rahasia);
+    } finally {
+        proc_terminate($proses);
+    }
+}
