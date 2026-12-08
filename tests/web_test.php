@@ -47,3 +47,41 @@ function test_percobaan_login_dibatasi() {
     }
     memuat('Terlalu banyak percobaan', minta('POST', 'login.php', ['csrf'=>$csrf,'username'=>'bendahara','password'=>'rahasia123'], $ck)['isi']);
 }
+
+function isi_contoh(PDO $db): int {
+    $a = tambah_anak($db, 'Andi', '2026-07');
+    set_bebas($db, $a, ['2026-07'], true);
+    simpan_pembayaran($db, null, $a, '2026-08-05', 100000, 'sukarela', null, 'catatan-rahasia');
+    simpan_pengeluaran($db, null, '2026-09-12', 'Beli sapu', 35000);
+    return $a;
+}
+function test_umum_tanpa_kode_tidak_bocor() {
+    $db = db_uji(); isi_contoh($db);
+    foreach (['index.php', 'index.php?k=salah', 'index.php?k[]=1'] as $url) {
+        $r = minta('GET', $url);
+        sama(404, $r['kode'], $url);
+        sama(false, str_contains($r['isi'], 'Andi'));
+        memuat('Login bendahara', $r['isi']);
+    }
+}
+function test_umum_dengan_kode() {
+    $db = db_uji(); isi_contoh($db);
+    $r = minta('GET', 'index.php?k=' . pengaturan($db)['kode_link']);
+    sama(200, $r['kode']);
+    foreach (['Andi', 'Beli sapu', 'Rp65.000', 'Jul', 'noindex', '✓'] as $c) memuat($c, $r['isi']);
+    sama(false, (bool) stripos($r['isi'], 'bebas'), 'penanda bebas bocor');
+    sama(false, str_contains($r['isi'], 'catatan-rahasia'));
+    sama(1, substr_count($r['isi'], 'Rp75.000'), 'sukarela hanya total');
+}
+function test_umum_teks_di_escape_dan_link_lama_mati() {
+    $db = db_uji();
+    tambah_anak($db, '<script>"x\'', '2026-07');
+    simpan_pengeluaran($db, null, '2026-09-12', '<b>sapu</b>', 1000);
+    $kode = pengaturan($db)['kode_link'];
+    $r = minta('GET', "index.php?k=$kode");
+    sama(false, str_contains($r['isi'], '<script>'));
+    sama(false, str_contains($r['isi'], '<b>sapu'));
+    memuat('&lt;script&gt;&quot;x&#039;', $r['isi']);
+    ganti_kode_link($db);
+    sama(404, minta('GET', "index.php?k=$kode")['kode']);
+}
